@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Reporte PEP — {{ case.expediente }}</title>
+<style>
+  @page {
+    size: A4 landscape;
+    margin: 1.5cm 1.5cm 1.5cm 1.5cm;
+  }
+
+  body {
+    background: #ffffff;
+    color: #1f2328;
+    font-family: Helvetica, Arial, sans-serif;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .brand {
+    font-size: 16px;
+    font-weight: bold;
+    color: #0969da;
+  }
+  .brand-sub { color: #636c76; font-size: 11px; }
+
+  .divider {
+    border: none;
+    border-top: 1px solid #d0d7de;
+    margin: 8px 0;
+  }
+
+  .meta-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  .meta-table td { padding: 2px 6px; font-size: 10px; }
+  .meta-label { color: #636c76; width: 110px; font-weight: bold; }
+  .meta-value { color: #1f2328; }
+
+  h2 {
+    font-size: 9px;
+    text-transform: uppercase;
+    color: #636c76;
+    border-bottom: 1px solid #d0d7de;
+    padding-bottom: 3px;
+    margin: 14px 0 8px 0;
+  }
+
+  .summary-table { border-collapse: collapse; margin-bottom: 8px; }
+  .summary-table td {
+    border: 1px solid #d0d7de;
+    padding: 6px 14px;
+    text-align: center;
+    background: #f6f8fa;
+  }
+  .summary-num { font-size: 18px; font-weight: bold; color: #0969da; display: block; }
+  .summary-lbl { font-size: 8px; color: #636c76; }
+
+  /* ── tabla de hashes ────────────────────────────────────────────────────── */
+  /* A4 landscape usable ≈ 257mm. Widths sum = 100% */
+  .hash-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8px;
+    table-layout: fixed;       /* CRÍTICO: fuerza a respetar anchos */
+  }
+  .hash-table th {
+    background: #f6f8fa;
+    color: #636c76;
+    text-align: left;
+    padding: 4px 4px;
+    border: 1px solid #d0d7de;
+    font-weight: bold;
+    overflow: hidden;
+  }
+  .hash-table td {
+    padding: 4px 4px;
+    border: 1px solid #d0d7de;
+    vertical-align: top;
+    overflow: hidden;
+    word-wrap: break-word;
+  }
+  .hash-table tr:nth-child(even) td { background: #f6f8fa; }
+
+  /* anchos de columna — suman 100% */
+  .col-num     { width: 3%; }
+  .col-preview { width: 7%; }
+  .col-name    { width: 18%; }
+  .col-path    { width: 18%; }
+  .col-size    { width: 6%; }
+
+  /* hashes: el espacio restante = 48% se reparte entre los algoritmos activos */
+  {% set hash_cols = case.algoritmos | length %}
+  {% if hash_cols == 1 %}
+  .col-hash    { width: 48%; }
+  {% elif hash_cols == 2 %}
+  .col-hash    { width: 24%; }
+  {% else %}
+  .col-hash    { width: {{ (48 // hash_cols) }}%; }
+  {% endif %}
+
+  .hash-mono {
+    font-family: "Courier New", monospace;
+    font-size: 7px;
+    color: #1a7f37;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+  .path-text {
+    font-family: "Courier New", monospace;
+    font-size: 7px;
+    color: #636c76;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+  .name-text {
+    font-weight: bold;
+    font-size: 8px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+  .preview-cell { text-align: center; }
+  .preview-cell img { max-width: 50px; max-height: 50px; }
+  .file-icon { font-size: 16px; }
+
+  .size-text { white-space: nowrap; font-size: 8px; }
+
+  .verify-table { width: 100%; border-collapse: collapse; font-size: 9px; }
+  .verify-table th {
+    background: #f6f8fa;
+    color: #636c76;
+    padding: 4px 6px;
+    border: 1px solid #d0d7de;
+  }
+  .verify-table td { padding: 4px 6px; border: 1px solid #d0d7de; word-wrap: break-word; }
+  .ok   { color: #1a7f37; font-weight: bold; }
+  .fail { color: #cf222e; font-weight: bold; }
+
+  .footer {
+    margin-top: 16px;
+    border-top: 1px solid #d0d7de;
+    padding-top: 6px;
+    color: #636c76;
+    font-size: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="brand">#PEP <span class="brand-sub">Potencial Elemento Probatorio</span></div>
+<hr class="divider">
+
+<table class="meta-table">
+  <tr>
+    <td class="meta-label">Expediente</td><td class="meta-value">{{ case.expediente }}</td>
+    <td class="meta-label">Timestamp</td><td class="meta-value">{{ case.timestamp_inicio }}</td>
+  </tr>
+  <tr>
+    <td class="meta-label">Oficina</td><td class="meta-value">{{ case.oficina }}</td>
+    <td class="meta-label">Operador</td><td class="meta-value">{{ case.operador }}</td>
+  </tr>
+  <tr>
+    <td class="meta-label">Descripción</td>
+    <td class="meta-value" colspan="3">{{ case.descripcion }}</td>
+  </tr>
+  <tr>
+    <td class="meta-label">Algoritmos</td>
+    <td class="meta-value" colspan="3">{{ case.algoritmos | join(", ") | upper }}</td>
+  </tr>
+</table>
+
+<h2>Resumen</h2>
+<table class="summary-table">
+  <tr>
+    <td><span class="summary-num">{{ records | length }}</span><span class="summary-lbl">Archivos</span></td>
+    <td><span class="summary-num">{{ total_size }}</span><span class="summary-lbl">Volumen total</span></td>
+    <td><span class="summary-num">{{ case.algoritmos | length }}</span><span class="summary-lbl">Algoritmos</span></td>
+  </tr>
+</table>
+
+<h2>Tabla de hashes</h2>
+<table class="hash-table">
+  <thead>
+    <tr>
+      <th class="col-num">#</th>
+      <th class="col-preview">Vista</th>
+      <th class="col-name">Nombre</th>
+      <th class="col-path">Ruta de origen</th>
+      <th class="col-size">Tamaño</th>
+      {% for alg in case.algoritmos %}
+      <th class="col-hash">{{ alg | upper }}</th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td class="preview-cell">
+        {% if row.thumb_b64 %}
+          <img src="data:image/{{ row.thumb_ext }};base64,{{ row.thumb_b64 }}" alt="{{ row.name }}">
+        {% else %}
+          <span class="file-icon">{{ row.icon }}</span>
+        {% endif %}
+      </td>
+      <td><span class="name-text">{{ row.name }}</span></td>
+      <td><span class="path-text">{{ row.origin_path }}</span></td>
+      <td><span class="size-text">{{ row.human_size }}</span></td>
+      {% for alg in case.algoritmos %}
+      <td><span class="hash-mono">{{ row.hashes.get(alg, "—") }}</span></td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if verify_results %}
+<h2>Verificación de integridad — copia de custodia</h2>
+<table class="verify-table">
+  <thead><tr><th>Archivo</th><th style="width:80px">Estado</th></tr></thead>
+  <tbody>
+    {% for v in verify_results %}
+    <tr>
+      <td>{{ v.file }}</td>
+      <td class="{{ 'ok' if v.ok else 'fail' }}">{{ "ÍNTEGRO" if v.ok else "DISCREPANCIA" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<div class="footer">
+  #PEP — Hash de Potencial Elemento Probatorio &nbsp;|&nbsp; Generado: {{ case.timestamp_inicio }}
+</div>
+
+</body>
+</html>
